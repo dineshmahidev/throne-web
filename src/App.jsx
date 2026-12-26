@@ -201,20 +201,53 @@ export default function App() {
   const [activeNav, setActiveNav] = useState('Home')
   const [previewProject, setPreviewProject] = useState(null)
   const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' })
-  const [formSent, setFormSent] = useState(false)
+  const [formStatus, setFormStatus] = useState({ state: 'idle', message: '' })
   const [waOpen, setWaOpen] = useState(false)
   const [waCustomMsg, setWaCustomMsg] = useState('')
 
-  const handleContactSubmit = e => {
+  const web3FormsKey = import.meta.env.VITE_WEB3FORMS_KEY || ''
+
+  const handleContactSubmit = async e => {
     e.preventDefault()
-    const subject = encodeURIComponent(
-      `Project Inquiry from ${contactForm.name.trim() || 'Website Visitor'}`
-    )
-    const body = encodeURIComponent(
-      `Name: ${contactForm.name}\nEmail: ${contactForm.email}\n\nProject Details:\n${contactForm.message}`
-    )
-    window.location.href = `mailto:dinesh.mahi.dev@gmail.com?subject=${subject}&body=${body}`
-    setFormSent(true)
+    if (!web3FormsKey) {
+      setFormStatus({
+        state: 'error',
+        message: 'Form key is not configured yet. Please add VITE_WEB3FORMS_KEY in your .env file.',
+      })
+      return
+    }
+
+    setFormStatus({ state: 'submitting', message: '' })
+    try {
+      const formData = new FormData(e.currentTarget)
+      formData.set('access_key', web3FormsKey)
+      formData.set('subject', `New Project Inquiry from ${contactForm.name.trim() || 'Website'}`)
+      formData.set('from_name', 'ThroneTech Solutions Website')
+
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        body: formData,
+      })
+      const data = await res.json()
+
+      if (data.success) {
+        setFormStatus({
+          state: 'success',
+          message: 'Thank you! Your message has been sent successfully. We will get back to you soon.',
+        })
+        setContactForm({ name: '', email: '', message: '' })
+      } else {
+        setFormStatus({
+          state: 'error',
+          message: data.message || 'Unable to send right now. Please try WhatsApp or email directly.',
+        })
+      }
+    } catch {
+      setFormStatus({
+        state: 'error',
+        message: 'Network error while sending. Please try WhatsApp or email directly.',
+      })
+    }
   }
 
   const whatsappUrl = `https://wa.me/919361229641?text=${encodeURIComponent(
@@ -719,21 +752,31 @@ export default function App() {
             </div>
           </div>
 
-          <form className="contact-form" onSubmit={handleContactSubmit}>
+          <form
+            className="contact-form"
+            action="https://api.web3forms.com/submit"
+            method="POST"
+            onSubmit={handleContactSubmit}
+          >
+            <input type="hidden" name="access_key" value={web3FormsKey} />
             <input
+              type="text"
+              name="name"
               placeholder="Your name"
               required
               value={contactForm.name}
               onChange={e => setContactForm(f => ({ ...f, name: e.target.value }))}
             />
             <input
-              placeholder="Your email"
               type="email"
+              name="email"
+              placeholder="Your email"
               required
               value={contactForm.email}
               onChange={e => setContactForm(f => ({ ...f, email: e.target.value }))}
             />
             <textarea
+              name="message"
               placeholder="Tell us about your project (Website, App, Billing, School/Mill ERP...)"
               rows={4}
               required
@@ -741,8 +784,13 @@ export default function App() {
               onChange={e => setContactForm(f => ({ ...f, message: e.target.value }))}
             />
             <div className="contact-form-actions">
-              <button className="btn btn-primary" type="submit">
-                Send via Email <span className="arrow">↗</span>
+              <button
+                className="btn btn-primary"
+                type="submit"
+                disabled={formStatus.state === 'submitting'}
+              >
+                {formStatus.state === 'submitting' ? 'Sending...' : 'Submit Form'}{' '}
+                <span className="arrow">↗</span>
               </button>
               <a
                 href={whatsappUrl}
@@ -753,10 +801,9 @@ export default function App() {
                 Send on WhatsApp ↗
               </a>
             </div>
-            {formSent && (
-              <p className="form-note">
-                Opening your email app to send to dinesh.mahi.dev@gmail.com — or use WhatsApp for an
-                instant reply.
+            {formStatus.message && (
+              <p className={`form-note form-note--${formStatus.state}`}>
+                {formStatus.message}
               </p>
             )}
           </form>
