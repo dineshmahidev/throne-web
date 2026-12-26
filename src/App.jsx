@@ -200,7 +200,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeNav, setActiveNav] = useState('Home')
   const [previewProject, setPreviewProject] = useState(null)
-  const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' })
+  const [contactForm, setContactForm] = useState({ name: '', phone: '', email: '', message: '' })
   const [formStatus, setFormStatus] = useState({ state: 'idle', message: '' })
   const [waOpen, setWaOpen] = useState(false)
   const [waCustomMsg, setWaCustomMsg] = useState('')
@@ -235,7 +235,7 @@ export default function App() {
           state: 'success',
           message: 'Thank you! Your message has been sent successfully. We will get back to you soon.',
         })
-        setContactForm({ name: '', email: '', message: '' })
+        setContactForm({ name: '', phone: '', email: '', message: '' })
       } else {
         setFormStatus({
           state: 'error',
@@ -252,7 +252,7 @@ export default function App() {
 
   const whatsappUrl = `https://wa.me/919361229641?text=${encodeURIComponent(
     contactForm.message.trim()
-      ? `Hi ThroneTech Solutions, I'm ${contactForm.name || 'interested in a project'}. ${contactForm.message}`
+      ? `Hi ThroneTech Solutions, I'm ${contactForm.name || 'interested in a project'}${contactForm.phone ? ` (${contactForm.phone})` : ''}. ${contactForm.message}`
       : 'Hi ThroneTech Solutions, I would like to discuss a project.'
   )}`
 
@@ -766,6 +766,17 @@ export default function App() {
               required
               value={contactForm.name}
               onChange={e => setContactForm(f => ({ ...f, name: e.target.value }))}
+            />
+            <input
+              type="tel"
+              name="phone"
+              inputMode="tel"
+              placeholder="Your phone number *"
+              pattern="[0-9+\-\s()]{8,16}"
+              title="Enter a valid phone number (at least 8 digits)"
+              required
+              value={contactForm.phone}
+              onChange={e => setContactForm(f => ({ ...f, phone: e.target.value }))}
             />
             <input
               type="email"
